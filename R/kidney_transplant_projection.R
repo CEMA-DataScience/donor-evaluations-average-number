@@ -284,6 +284,27 @@ g_scen <- ggplot(scen_long, aes(x = Recipients_transplanted_per_year, y = Mean, 
   theme_minimal(base_size = 11) + theme(legend.position = "bottom", plot.title = element_text(face = "bold"))
 print(g_scen)
 
+
+# ==============================================================================
+# 4C. HOW MANY DONORS ARE EVALUATED FOR ONE RECIPIENT? (GEOMETRIC DISTRIBUTION)
+# ==============================================================================
+# Donors are screened one at a time until one passes, so for a single recipient
+# P(k donors evaluated) = p * (1 - p)^(k - 1). The probability p is uncertain, so
+# it is drawn from the donor posterior and the results are summarised with 95% intervals.
+p_d <- rbeta(n_sim_years, donor_alpha, donor_beta)
+prob_k <- cbind(`1 donor` = p_d, `2 donors` = p_d * (1 - p_d), `3 donors` = p_d * (1 - p_d)^2, `4 or more` = (1 - p_d)^3)
+donors_per_recipient <- data.frame(
+  Donors_evaluated_for_one_recipient = colnames(prob_k),
+  Percent_of_recipients_mean  = round(100 * colMeans(prob_k), 1),
+  Percent_low95  = round(100 * apply(prob_k, 2, quantile, 0.025), 1),
+  Percent_high95 = round(100 * apply(prob_k, 2, quantile, 0.975), 1),
+  row.names = NULL
+)
+donors_per_recipient$Percent_95CrI <- sprintf("%.1f (%.1f - %.1f)", donors_per_recipient$Percent_of_recipients_mean, donors_per_recipient$Percent_low95, donors_per_recipient$Percent_high95)
+cat("\n=== DONORS EVALUATED FOR ONE RECIPIENT (GEOMETRIC) ===\n")
+print(donors_per_recipient[, c(1, 5)], row.names = FALSE)
+cat(sprintf("Average: %.2f donors per recipient (1 / p)\n", mean(1 / p_d)))
+
 # ==============================================================================
 # DIAGNOSTIC 1: RECIPIENT POSTERIOR PREDICTIVE CHECK (SHA)
 # ==============================================================================
@@ -450,6 +471,7 @@ cat(sprintf("\nAVERAGE PER TRANSPLANT: %s donors evaluated per recipient transpl
 write.csv(headline_table, file.path(out_dir, paste0("donor_recipient_estimates_95CrI_", run_date, ".csv")), row.names = FALSE)
 write.csv(scenario_table, file.path(out_dir, paste0("scenarios_40_to_150_transplants_per_year_", run_date, ".csv")), row.names = FALSE)
 ggsave(file.path(out_dir, paste0("scenarios_40_to_150_transplants_per_year_", run_date, ".png")), g_scen, width = 9, height = 5.5, dpi = 300)
+write.csv(donors_per_recipient, file.path(out_dir, paste0("donors_evaluated_per_recipient_distribution_", run_date, ".csv")), row.names = FALSE)
 write.csv(diagnostics_summary, file.path(out_dir, paste0("diagnostics_summary_", run_date, ".csv")), row.names = FALSE)
 
 ggsave(file.path(out_dir, paste0("projection_plots_", run_date, ".png")),

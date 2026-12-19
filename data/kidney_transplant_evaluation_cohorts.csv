@@ -1,3 +1,4 @@
 cohort_id,role,group,period,evaluated,completed,source,notes
 KNH_donors_2010_2014,donor,historical,2010-2014,118,101,Muturi et al. 2017 (KNH),Living donors evaluated / went on to donate
 SHA_recipients_2025,recipient,current,SHA programme to date,70,44,SHA programme,Recipients evaluated / approved and transplanted (NOT donors)
+KNH_laparoscopic_case_2024,donor,current,2024,3,1,KNH first laparoscopic kidney transplant (2024),One recipient: 3 donors screened and 1 passed; entered as reported by the project team

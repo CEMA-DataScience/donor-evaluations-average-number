@@ -1,2 +1,2 @@
 "run_date","delta","seed","n_sim","donors_evaluated","donors_completed","recipients_evaluated","recipients_approved","donor_post_alpha","donor_post_beta","recip_post_alpha","recip_post_beta","donors_needed_mean","donors_needed_low95","donors_needed_high95","recipients_needed_mean","recipients_needed_low95","recipients_needed_high95"
-"2026-12-19",0.5,2026,10000,118,101,70,44,50.5,8.5,44.5,26.5,117.29,105,136,161.01,131,203
+"2026-12-19",0.5,2026,10000,121,102,70,44,51.5,10.5,44.5,26.5,120.93,107,142,161.03,131,202

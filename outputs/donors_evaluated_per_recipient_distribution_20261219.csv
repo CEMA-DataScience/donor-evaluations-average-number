@@ -1,0 +1,5 @@
+"Donors_evaluated_for_one_recipient","Percent_of_recipients_mean","Percent_low95","Percent_high95","Percent_95CrI"
+"1 donor",83,72.7,91.3,"83.0 (72.7 - 91.3)"
+"2 donors",13.9,8,19.9,"13.9 (8.0 - 19.9)"
+"3 donors",2.5,0.7,5.4,"2.5 (0.7 - 5.4)"
+"4 or more",0.6,0.1,2,"0.6 (0.1 - 2.0)"
