@@ -1,4 +1,4 @@
-"Group","Scenario","Data_used","Conversion_rate_pct_mean","Conversion_rate_pct_low95","Conversion_rate_pct_high95","Conversion_rate_pct_95CrI","Evaluations_needed_mean","Evaluations_needed_low95","Evaluations_needed_high95","Evaluations_needed_95CrI","Target_transplants"
-"Donors","Full weight, all donor data","KNH historical: 118 evaluated, 101 donated",85.6,78.6,91.2,"85.6 (78.6 - 91.2)",117,107,131,"117 (107 - 131)",100
-"Donors","Historical discounted (delta = 0.50) - recommended","KNH historical: 118 evaluated, 101 donated",85.5,75.6,93.3,"85.5 (75.6 - 93.3)",117.3,105,136,"117 (105 - 136)",100
-"Recipients","SHA programme data","SHA recipients: 70 evaluated, 44 approved",62.6,51.3,73.6,"62.6 (51.3 - 73.6)",161,131,203,"161 (131 - 203)",100
+"Group","Scenario","Data_used","Conversion_rate_pct_mean","Conversion_rate_pct_low95","Conversion_rate_pct_high95","Conversion_rate_pct_95CrI","Evaluations_needed_mean","Evaluations_needed_low95","Evaluations_needed_high95","Evaluations_needed_95CrI","Avg_evaluated_per_transplant_mean","Avg_evaluated_per_transplant_low95","Avg_evaluated_per_transplant_high95","Avg_evaluated_per_transplant_95CrI","Target_transplants"
+"Donors","Full weight, all donor data","KNH historical: 118 evaluated, 101 donated",85.6,78.6,91.2,"85.6 (78.6 - 91.2)",117,107,131,"117 (107 - 131)",1.17,1.07,1.31,"1.17 (1.07 - 1.31)",100
+"Donors","Historical discounted (delta = 0.50) - recommended","KNH historical: 118 evaluated, 101 donated",85.5,75.6,93.3,"85.5 (75.6 - 93.3)",117.3,105,136,"117 (105 - 136)",1.17,1.05,1.36,"1.17 (1.05 - 1.36)",100
+"Recipients","SHA programme data","SHA recipients: 70 evaluated, 44 approved",62.6,51.3,73.6,"62.6 (51.3 - 73.6)",161,131,203,"161 (131 - 203)",1.61,1.31,2.03,"1.61 (1.31 - 2.03)",100

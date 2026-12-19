@@ -28,7 +28,7 @@ Edit `data/kidney_transplant_evaluation_cohorts.csv` and re-run.
 Rows are summed, so never enter the same patients in two rows. The script validates the file and stops with a clear error if it is malformed.
 
 ## Outputs (`outputs/`, dated)
-- `donor_recipient_estimates_95CrI_<date>.csv` - headline table: conversion rates and evaluations needed with 95% credible intervals
+- `donor_recipient_estimates_95CrI_<date>.csv` - headline table: conversion rates, **average number evaluated per transplant (per recipient)**, and total evaluations needed, all with 95% credible intervals
 - `table1_evaluations_needed_*.csv`, `table2_cleared_by_pool_*.csv`
 - `donor_delta_sensitivity_*.csv`
 - `diagnostics_summary_*.csv` and `diagnostic_plots_*.png` (posterior predictive check, MCSE, delta sensitivity, prior-data conflict once SHA donor data exist)

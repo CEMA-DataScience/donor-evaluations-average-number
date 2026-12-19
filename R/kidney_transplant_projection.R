@@ -371,12 +371,14 @@ write.csv(sensitivity_df, file.path(out_dir, paste0("donor_delta_sensitivity_", 
 # Headline table: donors and recipients with 95% credible intervals
 ci <- function(v, scale = 1, d = 1) c(Mean = mean(v) * scale, Low95 = unname(quantile(v, 0.025)) * scale, High95 = unname(quantile(v, 0.975)) * scale)
 mk_row <- function(group, scenario, data_used, p, need) {
-  pr <- ci(p, 100); nd <- ci(need)
+  pr <- ci(p, 100); nd <- ci(need); pt <- ci(need / annual_transplants)
   data.frame(Group = group, Scenario = scenario, Data_used = data_used,
              Conversion_rate_pct_mean = round(pr["Mean"], 1), Conversion_rate_pct_low95 = round(pr["Low95"], 1), Conversion_rate_pct_high95 = round(pr["High95"], 1),
              Conversion_rate_pct_95CrI = sprintf("%.1f (%.1f - %.1f)", pr["Mean"], pr["Low95"], pr["High95"]),
              Evaluations_needed_mean = round(nd["Mean"], 1), Evaluations_needed_low95 = round(nd["Low95"]), Evaluations_needed_high95 = round(nd["High95"]),
              Evaluations_needed_95CrI = sprintf("%.0f (%.0f - %.0f)", nd["Mean"], nd["Low95"], nd["High95"]),
+             Avg_evaluated_per_transplant_mean = round(pt["Mean"], 2), Avg_evaluated_per_transplant_low95 = round(pt["Low95"], 2), Avg_evaluated_per_transplant_high95 = round(pt["High95"], 2),
+             Avg_evaluated_per_transplant_95CrI = sprintf("%.2f (%.2f - %.2f)", pt["Mean"], pt["Low95"], pt["High95"]),
              Target_transplants = annual_transplants, row.names = NULL)
 }
 donor_data_txt <- sprintf("%s: %d evaluated, %d donated", "KNH historical", knh_evaluated, knh_donated)
@@ -388,7 +390,11 @@ headline_table <- rbind(
   mk_row("Donors",     sprintf("Historical discounted (delta = %.2f) - recommended", delta), donor_data_txt, sim$p_Donor_Discounted, sim$Donors_Discounted),
   mk_row("Recipients", "SHA programme data",                   recip_data_txt, sim$p_Recipient_SHA,    sim$Recipients_SHA)
 )
-print(headline_table[, c("Group", "Scenario", "Conversion_rate_pct_95CrI", "Evaluations_needed_95CrI")], row.names = FALSE)
+print(headline_table[, c("Group", "Scenario", "Conversion_rate_pct_95CrI", "Avg_evaluated_per_transplant_95CrI", "Evaluations_needed_95CrI")], row.names = FALSE)
+rec <- headline_table[2, ]; rcp <- headline_table[3, ]
+cat(sprintf("\nAVERAGE PER TRANSPLANT: %s donors evaluated per recipient transplanted (95%% CrI %.2f - %.2f); %s recipients evaluated per transplant.\n",
+            sprintf("%.2f", rec$Avg_evaluated_per_transplant_mean), rec$Avg_evaluated_per_transplant_low95, rec$Avg_evaluated_per_transplant_high95,
+            sprintf("%.2f", rcp$Avg_evaluated_per_transplant_mean)))
 write.csv(headline_table, file.path(out_dir, paste0("donor_recipient_estimates_95CrI_", run_date, ".csv")), row.names = FALSE)
 write.csv(diagnostics_summary, file.path(out_dir, paste0("diagnostics_summary_", run_date, ".csv")), row.names = FALSE)
 
