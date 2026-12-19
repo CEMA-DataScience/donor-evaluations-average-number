@@ -1,5 +1,5 @@
 "Check","Result","Criterion","Status"
-"Recipient posterior predictive check","PPC p = 0.536","0.10 - 0.90","PASS"
+"Recipient posterior predictive check","PPC p = 0.527","0.10 - 0.90","PASS"
 "Monte Carlo standard error (donors)","MCSE = 0.079","< 0.20 donors","PASS"
 "Donor sensitivity to KNH weight","Mean donors 117 - 119 across delta","range < 10% of mean","PASS"
 "Prior-data conflict (KNH vs SHA donors)","No SHA donor data yet","-","NOT RUN"

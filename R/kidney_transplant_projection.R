@@ -58,7 +58,10 @@ library(tidyr)
 library(ggplot2)
 library(gridExtra)
 
-set.seed(2026)# ------------------------------------------------------------------------------
+set.seed(2026)
+
+colors_cema <- c(blue = "#27aae1", orange = "#fe7501", navy = "#084887", yellow = "#efca08", green = "#497048", teal = "#006d77")
+model_cols  <- unname(colors_cema[c("blue", "orange", "navy")])# ------------------------------------------------------------------------------
 # 1. OBSERVED COHORT DATA (READ FROM CSV - EDIT THE CSV, NOT THIS SCRIPT)
 # ------------------------------------------------------------------------------
 # Run from the repository root (RStudio: setwd() to the repo folder).
@@ -113,6 +116,7 @@ print(cohorts[, c("cohort_id", "role", "group", "period", "evaluated", "complete
 
 # National planning targets & screening pool scenarios
 annual_transplants <- 100
+scenario_transplants <- seq(40, 150, by = 10)   # annual recipient transplant scenarios
 screening_pools    <- c(70, 100, 140, 160, 200)
 n_sim_years        <- 10000
 
@@ -214,7 +218,7 @@ p_need_df <- sim %>%
 
 g1 <- ggplot(p_rate_df, aes(x = Rate * 100, fill = Model)) +
   geom_density(alpha = 0.55, color = "black", linewidth = 0.4) +
-  scale_fill_brewer(palette = "Set1") +
+  scale_fill_manual(values = model_cols) +
   labs(title = "Posterior Conversion Rates: Donor Clearance (KNH) vs Recipient Approval (SHA)",
        subtitle = "SHA 44/70 refers to recipients and is not used to update the donor rate",
        x = "Conversion / approval rate (%)", y = "Posterior density") +
@@ -223,7 +227,7 @@ g1 <- ggplot(p_rate_df, aes(x = Rate * 100, fill = Model)) +
 
 g2 <- ggplot(p_need_df, aes(x = Needed, fill = Model)) +
   geom_density(alpha = 0.55, color = "black", linewidth = 0.4) +
-  scale_fill_brewer(palette = "Set1") +
+  scale_fill_manual(values = model_cols) +
   labs(title = sprintf("Evaluations Needed per Year for %d Transplants", annual_transplants),
        subtitle = "Negative-Binomial projection with Beta-uncertain rate; donors and recipients shown separately",
        x = "Total evaluations needed per year", y = "Posterior predictive density", fill = "Model") +
@@ -231,6 +235,54 @@ g2 <- ggplot(p_need_df, aes(x = Needed, fill = Model)) +
   theme(legend.position = "bottom", plot.title = element_text(face = "bold")) +
   guides(fill = guide_legend(nrow = 3))
 grid.arrange(g1, g2, ncol = 1, heights = c(1, 1.25))
+
+
+# ==============================================================================
+# 4B. ANNUAL SCENARIOS: 40 TO 150 RECIPIENTS TRANSPLANTED PER YEAR
+# ==============================================================================
+# For each yearly number of transplants, how many donors and recipients must be
+# evaluated? Uses the recommended donor posterior and the SHA recipient posterior.
+p_donor_draw <- rbeta(n_sim_years, donor_alpha, donor_beta)
+p_recip_draw <- rbeta(n_sim_years, recip_alpha, recip_beta)
+
+scenario_table <- lapply(scenario_transplants, function(N) {
+  donors     <- rnbinom(n_sim_years, size = N, prob = p_donor_draw) + N
+  recipients <- rnbinom(n_sim_years, size = N, prob = p_recip_draw) + N
+  data.frame(
+    Recipients_transplanted_per_year = N,
+    Donors_evaluated_mean  = round(mean(donors), 1),
+    Donors_evaluated_low95 = round(unname(quantile(donors, 0.025))),
+    Donors_evaluated_high95 = round(unname(quantile(donors, 0.975))),
+    Recipients_evaluated_mean  = round(mean(recipients), 1),
+    Recipients_evaluated_low95 = round(unname(quantile(recipients, 0.025))),
+    Recipients_evaluated_high95 = round(unname(quantile(recipients, 0.975))),
+    Avg_donors_per_recipient = round(mean(donors) / N, 2),
+    Avg_recipients_evaluated_per_transplant = round(mean(recipients) / N, 2)
+  )
+}) %>% bind_rows()
+scenario_table$Donors_evaluated_95CrI <- sprintf("%.0f (%d - %d)", scenario_table$Donors_evaluated_mean, scenario_table$Donors_evaluated_low95, scenario_table$Donors_evaluated_high95)
+scenario_table$Recipients_evaluated_95CrI <- sprintf("%.0f (%d - %d)", scenario_table$Recipients_evaluated_mean, scenario_table$Recipients_evaluated_low95, scenario_table$Recipients_evaluated_high95)
+
+cat("\n=== SCENARIOS: EVALUATIONS NEEDED FOR 40-150 TRANSPLANTS PER YEAR ===\n")
+print(scenario_table[, c("Recipients_transplanted_per_year", "Donors_evaluated_95CrI", "Recipients_evaluated_95CrI",
+                         "Avg_donors_per_recipient", "Avg_recipients_evaluated_per_transplant")], row.names = FALSE)
+
+scen_long <- bind_rows(
+  transform(scenario_table[, c(1, 2, 3, 4)], Group = "Donors evaluated"),
+  transform(setNames(scenario_table[, c(1, 5, 6, 7)], names(scenario_table)[1:4]), Group = "Recipients evaluated")
+)
+names(scen_long)[2:4] <- c("Mean", "Low95", "High95")
+g_scen <- ggplot(scen_long, aes(x = Recipients_transplanted_per_year, y = Mean, colour = Group, fill = Group)) +
+  geom_ribbon(aes(ymin = Low95, ymax = High95), alpha = 0.2, colour = NA) +
+  geom_line(linewidth = 1) + geom_point(size = 2) +
+  scale_colour_manual(values = unname(colors_cema[c("blue", "orange")])) +
+  scale_fill_manual(values = unname(colors_cema[c("blue", "orange")])) +
+  scale_x_continuous(breaks = scenario_transplants) +
+  labs(title = "Donors and recipients to evaluate by annual transplant volume",
+       subtitle = "Mean and 95% credible interval, 40 to 150 recipients transplanted per year",
+       x = "Recipients transplanted per year", y = "People evaluated per year", colour = NULL, fill = NULL) +
+  theme_minimal(base_size = 11) + theme(legend.position = "bottom", plot.title = element_text(face = "bold"))
+print(g_scen)
 
 # ==============================================================================
 # DIAGNOSTIC 1: RECIPIENT POSTERIOR PREDICTIVE CHECK (SHA)
@@ -285,7 +337,7 @@ cat("Status: MCSE < 0.20 donors confirms 10,000 draws have converged.\n\n")
 # 4-PANEL DIAGNOSTIC VISUALIZATION
 # ==============================================================================
 d1 <- ggplot(tibble(y_rep = y_rep_recip), aes(x = y_rep)) +
-  geom_histogram(binwidth = 1, fill = "#377eb8", alpha = 0.65, color = "white") +
+  geom_histogram(binwidth = 1, fill = colors_cema[["blue"]], alpha = 0.65, color = "white") +
   geom_vline(xintercept = sha_recip_approved, linetype = "dashed", linewidth = 1.1, color = "black") +
   annotate("text", x = sha_recip_approved + 1, y = Inf, vjust = 2, hjust = 0,
            label = sprintf("Observed SHA = %d\n(PPC p = %.2f)", sha_recip_approved, ppc_pval), size = 3.2) +
@@ -295,9 +347,9 @@ d1 <- ggplot(tibble(y_rep = y_rep_recip), aes(x = y_rep)) +
   theme_minimal(base_size = 10)
 
 d2 <- ggplot(sensitivity_df, aes(x = Delta, y = Donors_Mean)) +
-  geom_ribbon(aes(ymin = Donors_Low95, ymax = Donors_High95), fill = "#4daf4a", alpha = 0.25) +
-  geom_line(color = "#2b6e29", linewidth = 1) +
-  geom_point(size = 2.2, color = "#2b6e29") +
+  geom_ribbon(aes(ymin = Donors_Low95, ymax = Donors_High95), fill = colors_cema[["green"]], alpha = 0.25) +
+  geom_line(color = colors_cema[["green"]], linewidth = 1) +
+  geom_point(size = 2.2, color = colors_cema[["green"]]) +
   geom_vline(xintercept = delta, linetype = "dotted", color = "black") +
   labs(title = "2. Donor Projection Sensitivity to KNH Weight (delta)",
        subtitle = "Donors needed for 100 transplants (mean & 95% CrI)",
@@ -307,7 +359,7 @@ d2 <- ggplot(sensitivity_df, aes(x = Delta, y = Donors_Mean)) +
 trace_idx <- seq(100, n_sim_years, by = 50)
 d3 <- ggplot(tibble(Iteration = trace_idx, Running_Mean = running_mean[trace_idx]),
              aes(x = Iteration, y = Running_Mean)) +
-  geom_line(color = "#984ea3", linewidth = 0.8) +
+  geom_line(color = colors_cema[["teal"]], linewidth = 0.8) +
   geom_hline(yintercept = mean(donors_blended), linetype = "dashed", color = "black") +
   labs(title = "3. Monte Carlo Convergence Trace (Donors)",
        subtitle = sprintf("Running mean stabilises (MCSE = +/-%.3f)", mcse_donors),
@@ -396,6 +448,8 @@ cat(sprintf("\nAVERAGE PER TRANSPLANT: %s donors evaluated per recipient transpl
             sprintf("%.2f", rec$Avg_evaluated_per_transplant_mean), rec$Avg_evaluated_per_transplant_low95, rec$Avg_evaluated_per_transplant_high95,
             sprintf("%.2f", rcp$Avg_evaluated_per_transplant_mean)))
 write.csv(headline_table, file.path(out_dir, paste0("donor_recipient_estimates_95CrI_", run_date, ".csv")), row.names = FALSE)
+write.csv(scenario_table, file.path(out_dir, paste0("scenarios_40_to_150_transplants_per_year_", run_date, ".csv")), row.names = FALSE)
+ggsave(file.path(out_dir, paste0("scenarios_40_to_150_transplants_per_year_", run_date, ".png")), g_scen, width = 9, height = 5.5, dpi = 300)
 write.csv(diagnostics_summary, file.path(out_dir, paste0("diagnostics_summary_", run_date, ".csv")), row.names = FALSE)
 
 ggsave(file.path(out_dir, paste0("projection_plots_", run_date, ".png")),
